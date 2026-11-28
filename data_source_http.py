@@ -221,13 +221,14 @@ class HttpDataConfig:
     """真实数据下载配置（对齐 DataLoaderConfig 的核心字段）。
 
     字段名: start/end 回测区间; warmup_days 预热交易日; symbols 股票池;
-           index_code 基准; snapshot_mode 成分股模式
+           index_code 基准; snapshots_path 历史成分股快照CSV; snapshot_mode 成分股模式
     """
     start: str
     end: str
     warmup_days: int = 251
     index_code: str = "000300"
     symbols: Optional[list] = None
+    snapshots_path: Optional[str] = None   # 历史成分股快照长表CSV（列: date,symbol）；None→当前池近似
     snapshot_mode: str = "current"   # current=当前成分股固定池（报告须声明幸存者偏差）
 
 
@@ -235,6 +236,34 @@ def _download_start(start: str, warmup_days: int) -> str:
     """把下载起点前移 warmup_days 个交易日（按 1.45 倍自然日估算）。"""
     d = pd.Timestamp(start) - pd.Timedelta(days=int(warmup_days * 1.45) + 30)
     return d.strftime("%Y-%m-%d")
+
+
+def _resolve_membership(close_adj_df: pd.DataFrame,
+                        susp_df: pd.DataFrame,
+                        calendar: pd.DatetimeIndex,
+                        snapshots_path: Optional[str]):
+    """构造每日成分股矩阵（消除幸存者偏差的正规入口）。
+
+    函数名: _resolve_membership
+    输入:
+        close_adj_df(DataFrame) 后复权收盘价矩阵（决定输出列）
+        susp_df(DataFrame)      停牌布尔矩阵
+        calendar(DatetimeIndex) 交易日历
+        snapshots_path(str|None) 历史成分股快照长表CSV路径（列: date,symbol）
+    输出:
+        (DataFrame membership, str 口径说明)
+        —— 有快照时用 B 的 as-of 展开复用 A 的实现（消除幸存者偏差）；
+           无快照时退回"当前池近似"（notna & 非停牌），报告须声明偏差。
+    """
+    if snapshots_path:
+        snapshots = DL.load_snapshots_csv(snapshots_path)
+        membership = DL.build_membership(snapshots, calendar,
+                                         columns=list(close_adj_df.columns))
+        note = "历史成分股快照 as-of 展开（消除幸存者偏差）"
+        return membership, note
+    membership = close_adj_df.notna() & ~susp_df
+    note = "当前沪深300成分股固定池（存量偏差，报告须声明）"
+    return membership, note
 
 
 def build_real_data(config: HttpDataConfig):
@@ -287,9 +316,9 @@ def build_real_data(config: HttpDataConfig):
     susp_df = pd.DataFrame(is_suspended).reindex(calendar).fillna(True).astype(bool)
     st_df = pd.DataFrame(is_st).reindex(calendar).fillna(False).astype(bool)
 
-    # 4) membership：当前成分股固定池（在有效数据范围内为 True）
-    #    ⚠️ 幸存者偏差：用今天的名单代表历史，报告须如实声明
-    membership = close_adj_df.notna() & ~susp_df
+    # 4) membership：有历史快照则 as-of 展开（消除幸存者偏差），否则当前池近似
+    membership, membership_note = _resolve_membership(
+        close_adj_df, susp_df, calendar, config.snapshots_path)
 
     # 5) 涨跌停价（复用 B 的实现，口径唯一）
     limit_up, limit_down = DL.compute_limit_prices(preclose_df, st_df, calendar)
@@ -325,7 +354,7 @@ def build_real_data(config: HttpDataConfig):
                         / max(close_adj_df.size, 1), 4),
         "预热期截止日(首日因子可算)": str(warmup_end.date()),
         "复权口径": "因子=后复权收盘价(fqt=2)；执行=不复权开/收/昨收(fqt=0)",
-        "成分股口径": "当前沪深300成分股固定池（存量偏差，报告须声明）",
+        "成分股口径": membership_note,
         "契约校验": "strategy.validate_input_data 通过",
     }
     print("[http] 数据组装完成，契约校验通过")
