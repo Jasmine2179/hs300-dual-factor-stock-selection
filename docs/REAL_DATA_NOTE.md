@@ -52,8 +52,9 @@ cfg = HTTP.HttpDataConfig(
 market, execution, report = HTTP.build_real_data(cfg)
 ```
 
-- 传入快照 CSV 时，membership 用 B 的 `build_membership()`（复用 A 的 as-of 实现）逐日展开，**消除幸存者偏差**；
-- 快照需为**多时点历史名单**（如中证官网每半年导出一次）。注意：as-of 规则是"t 日成分股 = 日期 ≤ t 的最近一份快照"，因此**只传一份当日快照会导致更早日期全为 False**——单份当前名单不能当历史快照用；
+- 传入**符合格式的多时点历史快照**时，membership 用 B 的 `build_membership()`（复用 A 的 as-of 实现）逐日展开，可以消除幸存者偏差。**本次提交并未接入历史快照，正式结果仍为当前池近似，偏差依然存在**；
+- 快照需为**多时点历史名单**（如中证官网每半年导出一次），且必须含 `date`、`symbol` 两列。as-of 规则是"t 日成分股 = 日期 ≤ t 的最近一份快照"，因此**只传一份当日快照会导致更早日期全为 False**——单份当前名单不能当历史快照用；
+- `data/hs300_symbols_snapshot_20261127.csv` 仅为**本次名单存档参考**（列名为 `symbol,name,include_date`，且含重复代码），**不可直接作为 `snapshots_path` 输入**：列名不匹配，且日期 2026-11-27 晚于回测区间，as-of 展开后历史区间成分股全为 False。
 - 不传时退回"当前池近似"，报告字段 `成分股口径` 会如实标注。
 
 ## 三、如何复现
