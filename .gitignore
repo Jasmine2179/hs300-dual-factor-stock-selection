@@ -17,6 +17,9 @@ data/cache/
 *.tmp
 *.log
 
+# 内部自查文件（不进公开仓库，本地保留）
+docs/合规审查记录.md
+
 # 编辑器 / 系统
 .vscode/
 .idea/
