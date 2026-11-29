@@ -23,6 +23,19 @@ docs/合规审查记录.md
 # 报告以 Word 定稿为准，Markdown 草稿仅本地保留
 docs/项目技术报告.md
 
+# 内部过程文档（组员代号 / 审查记录 / 旧数字对账），不进公开仓库，本地保留
+交付说明_请先读我.md
+docs/BACKTEST_INTERFACE.md
+docs/DATA_SOURCE.md
+docs/D_MEMBER_REPORT.md
+docs/METRICS_INTERFACE.md
+docs/REAL_DATA_NOTE.md
+docs/STRATEGY_INTERFACE.md
+docs/STRATEGY_MODIFICATION_REPORT.md
+docs/strategy_test_results.md
+docs/A_设计过程与AI辅助说明.docx
+docs/A_设计过程与AI辅助说明.txt
+
 # 编辑器 / 系统
 .vscode/
 .idea/
