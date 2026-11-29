@@ -20,6 +20,9 @@ data/cache/
 # 内部自查文件（不进公开仓库，本地保留）
 docs/合规审查记录.md
 
+# 报告以 Word 定稿为准，Markdown 草稿仅本地保留
+docs/项目技术报告.md
+
 # 编辑器 / 系统
 .vscode/
 .idea/
