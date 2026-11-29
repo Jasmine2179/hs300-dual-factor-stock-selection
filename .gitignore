@@ -41,3 +41,6 @@ docs/A_设计过程与AI辅助说明.txt
 .idea/
 .DS_Store
 Thumbs.db
+
+# A成员内部交接文档（技术报告已覆盖策略内容），不进公开仓库，本地保留
+docs/沪深双因子动态选股策略说明书.docx
