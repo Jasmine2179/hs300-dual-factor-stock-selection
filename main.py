@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-main.py —— 项目统一主程序（E 成员 · 集成与交付）
+main.py —— 项目统一主程序
 
 =====================================================================
-职责：把 A/B/C/D 四个模块串成一条可复现的命令行流水线。
-      本文件只包含"集成编排"逻辑，不重写任何策略/成交/指标代码。
-      A/B/C/D 的源码在仓库中保持原样（md5 与各自交付包一致）。
+职责：把数据、策略、回测、绩效四个模块串成一条可复现的命令行流水线。
+      本文件只包含"集成编排"逻辑，不重写任何策略/成交/指标代码；
+      各模块业务实现由对应成员交付，集成阶段未改动。
 
 数据来源：
   real  真实数据（默认）—— 东方财富 HTTP 行情，正式结果输出 data/output_real/
@@ -18,7 +18,7 @@ main.py —— 项目统一主程序（E 成员 · 集成与交付）
   python main.py check                      # 交付前自检（契约/文件/一致性）
   python main.py info                       # 打印项目与配置概要
 
-设计要点（回应 A 的 STRATEGY_INTERFACE §4.2 建议）：
+设计要点：
   正式运行使用 StrategyConfig.official()，并在日志与报告中打印
   config.is_official，确保结果可追溯到"正式参数"。
 =====================================================================
@@ -37,10 +37,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-import strategy as S          # noqa: E402  A
-import backtest as BT         # noqa: E402  C
-import metrics as M           # noqa: E402  D
-import visualization as V     # noqa: E402  D
+import strategy as S          # noqa: E402  策略层
+import backtest as BT         # noqa: E402  回测层
+import metrics as M           # noqa: E402  绩效层
+import visualization as V     # noqa: E402  绩效层（图表）
 
 
 VERSION = "1.1.0"
@@ -73,7 +73,7 @@ def _official_config():
 def run_pipeline(mode: str = "real") -> int:
     """一键端到端：数据 → 策略 → 回测 → 绩效 → 图表 → 汇总。
 
-    mode: "real" 走 D 的 HTTP 真实数据适配层；"demo" 走 C 的合成行情演示。
+    mode: "real" 走 HTTP 真实数据适配层；"demo" 走合成行情演示。
     两种模式共用同一套 A/C/D 代码，差别只在数据入口。
     """
     import pandas as pd
@@ -110,7 +110,7 @@ def run_pipeline(mode: str = "real") -> int:
     print(f"[1/7] 数据接入完成：{len(market.calendar)} 交易日 / "
           f"{market.close.shape[1]} 只股票")
 
-    # ---- 2. 回测（C 内部自动调用 A 的 generate_signals）----
+    # ---- 2. 回测（内部自动调用策略层 generate_signals）----
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = BT.run_backtest(
@@ -278,7 +278,7 @@ def run_tests() -> int:
 
 
 def check_delivery() -> int:
-    """交付前自检：契约、文件完整性、A/B/C 源码未被改动。"""
+    """交付前自检：文件完整性、数据契约、策略参数锁定状态。"""
     import hashlib
     _banner("交付前自检")
 
@@ -304,7 +304,7 @@ def check_delivery() -> int:
         print(f"[可选文档] {len(absent_opt)} 份未随仓库分发（不影响运行）：",
               "、".join(Path(f).name for f in absent_opt))
 
-    # 契约自检：构造最小合法 MarketData 走一遍 A 的校验
+    # 契约自检：构造最小合法 MarketData 走一遍策略层的校验
     try:
         import numpy as np
         import pandas as pd
@@ -333,7 +333,7 @@ def show_info() -> int:
     print(f"集成版本   : main.py {VERSION}")
     print(f"策略参数   : is_official={cfg.is_official}, 偏离={cfg.deviations_from_official}")
     print(f"模块版本   : metrics {M.METRICS_VERSION} / visualization {V.VISUALIZATION_VERSION}")
-    print("模块分工   : A策略 / B数据 / C回测 / D绩效 / E集成")
+    print("模块分工   : 数据 / 策略 / 回测 / 绩效 / 集成（五层解耦）")
     print("数据入口   : real=东方财富HTTP, demo=合成行情")
     print("正式结果   : data/output_real/")
     return 0

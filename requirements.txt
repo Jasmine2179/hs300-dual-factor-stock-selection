@@ -5,10 +5,10 @@ numpy>=1.24
 matplotlib>=3.7
 pytest>=7.0
 
-# 真实数据方案（D 的 HTTP 适配层）：akshare 抓沪深300成分股快照
+# 真实数据方案（data_source_http.py）：akshare 抓沪深300成分股快照
 akshare>=1.12
 
-# B 的 data_loader.py 原始方案依赖：保留以维持 B 模块完整性
+# data_loader.py 原始方案依赖：保留以维持该模块完整性
 # 说明：本仓库的正式结果走 HTTP 适配层，不调用 baostock；
-#       但 B 的源码仍 import baostock，故保留此依赖以防运行 data_loader 时报错。
+#       但 data_loader.py 仍 import baostock，故保留此依赖以防运行时报错。
 baostock>=0.8.9
