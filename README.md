@@ -28,8 +28,10 @@ python main.py check
 python main.py info
 ```
 
-正式结果落在 `data/output_real/`，合成对照结果落在 `data/output_d/`。
+正式结果落在 `data/output_real/`，合成对照结果落在 `data/output_d/`。这两个目录是唯一权威输出，只由 `main.py` 写入。
 不熟悉命令行的使用者，可直接双击仓库根目录的 `RUN_DEMO.bat`（演示）或 `RUN_REAL.bat`（真实数据）。
+
+> 仓库里另有两个早期脚本 `run_real_pipeline.py`、`run_d_pipeline.py`，它们保留的是 v1.0.0 旧口径（绩效含空仓预热期、按 60% 比例分割），**结论不作数**。二者的输出已隔离到 `data/output_real_legacy/`、`data/output_d_legacy/`，不会再覆盖上面的正式结果。
 
 ---
 
@@ -159,13 +161,14 @@ quant300_dual_factor/
 ├── metrics.py                    # 绩效指标
 ├── visualization.py              # 图表
 ├── data_source_http.py           # 真实行情 HTTP 适配层
-├── run_real_pipeline.py          # 旧版真实数据脚本（legacy，结论以 main.py 为准）
-├── run_d_pipeline.py             # 合成数据脚本
+├── run_real_pipeline.py          # 【legacy】v1.0.0 旧口径脚本，输出至 output_real_legacy/，结论不作数
+├── run_d_pipeline.py             # 【legacy】v1.0.0 旧口径合成演示，输出至 output_d_legacy/
 ├── demo_run.py                   # 合成行情数据生成
 ├── RUN_DEMO.bat / RUN_REAL.bat   # 双击运行脚本
 ├── tests/                        # 157 项单元测试
 ├── docs/                         # 项目技术报告（Word 定稿）
 └── data/
-    ├── output_real/              # 正式结果（真实数据）
-    └── output_d/                 # 合成演示对照
+    ├── output_real/              # 正式结果（真实数据，唯一权威）
+    ├── output_d/                 # 合成演示对照
+    └── hs300_symbols_snapshot_20261127.csv   # 成分股名单存档（289 只，仅存档，不作数据输入）
 ```

@@ -1,16 +1,19 @@
 # -*- coding: utf-8 -*-
-"""D 成员端到端演示脚本（run_d_pipeline.py）。
+"""D 成员端到端演示脚本（run_d_pipeline.py）——【已废弃 LEGACY】
 
-流程：C 的合成行情 → run_backtest 回测 → D 的指标计算 / 基准对比 /
-样本内外划分 / 参数敏感性分析 → 全部结果落盘 data/output_d/。
+!! 警告 !!
+本脚本保留的是 v1.0.0 的旧口径：绩效指标含 251 天空仓预热期、样本内外按
+60% 比例分割。合成行情仅用于验证引擎连通性，其数字**不作为任何结论**。
 
-与 C 的 demo_run.py 同一约定：
-    - 沙箱无法连接 baostock，演示使用【合成行情】；
-    - 接真实数据只需把 make_synthetic_data() 换成
-      data_loader.load_market_data(DataLoaderConfig(...))，其余代码零改动。
+    正式结果请用统一入口：  python main.py run --mode demo
+
+为避免误跑覆盖对照结果，本脚本输出目录已改为 data/output_d_legacy/，
+不再写入 data/output_d/。
+
+流程：合成行情 → run_backtest 回测 → 指标计算 / 基准对比 /
+样本内外划分 / 参数敏感性分析。
 
 运行方式：
-    cd quant_system
     python run_d_pipeline.py
 """
 
@@ -33,7 +36,7 @@ import demo_run as DEMO       # noqa: E402  复用 C 的合成数据构造
 import metrics as M           # noqa: E402  D 的指标模块
 import visualization as V     # noqa: E402  D 的可视化模块
 
-OUT_DIR = Path(__file__).parent / "data" / "output_d"
+OUT_DIR = Path(__file__).parent / "data" / "output_d_legacy"
 
 # 样本内外分割：用 60% 分位交易日（真实数据时建议按时间中点或业务约定）
 SPLIT_FRACTION = 0.6
@@ -41,6 +44,11 @@ SPLIT_FRACTION = 0.6
 
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    print("=" * 64)
+    print("【LEGACY】合成行情端到端演示（v1.0.0 旧口径，结论不作数）")
+    print("  正式演示请运行： python main.py run --mode demo")
+    print(f"  本次输出目录： {OUT_DIR.name}/ （不会覆盖 output_d/）")
+    print("=" * 64)
 
     # ============================================================
     # 1. 数据与回测（B 的合成行情 → C 的回测引擎）
@@ -204,7 +212,7 @@ def main() -> int:
         json.dumps(summary, ensure_ascii=False, indent=2, default=str),
         encoding="utf-8")
     print("[7] 汇总 → metrics_summary.json")
-    print("===== 完成，全部输出位于 data/output_d/ =====")
+    print(f"===== 完成，全部输出位于 {OUT_DIR.name}/（旧口径，结论不作数）=====")
     return 0
 
 

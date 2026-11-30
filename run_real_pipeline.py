@@ -1,16 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-run_real_pipeline.py —— 真实数据端到端联调主脚本
+run_real_pipeline.py ——【已废弃 LEGACY，请勿用于出数】
+
+!! 警告 !!
+本脚本保留的是 v1.0.0 的旧口径：全区间 746 个交易日、绩效指标含 251 天
+空仓预热期、样本内外按 60% 比例分割。该口径会使超额收益虚高，与正式结论
+不符，数字也不可与其他文件对照。
+
+    正式结果请用统一入口：  python main.py run --mode real
+    （v1.1.0 口径：绩效区间 2022-12-15 → 2024-12-31，496 个交易日，
+      分割日固定 2023-10-11）
+
+为避免误跑覆盖正式结果，本脚本的输出目录已改为 data/output_real_legacy/，
+不再写入 data/output_real/。
 
 流程：HTTP真实行情(data_source_http) → C回测(内部调A策略) → D指标/基准对比/
-样本内外划分/参数敏感性 → 全部结果落盘 data/output_real/。
+样本内外划分/参数敏感性。
 
-与 run_d_pipeline.py（合成演示）结构完全一致，只把数据源换成真实数据：
-    DEMO.make_synthetic_data()  →  data_source_http.build_real_data(...)
-其余 A/C/D 代码零改动。
-
-运行方式：
-    cd quant_system
+运行方式（仅在需要复核旧口径时使用）：
     python run_real_pipeline.py
 """
 from __future__ import annotations
@@ -33,7 +40,7 @@ import backtest as BT               # noqa: E402
 import metrics as M                 # noqa: E402
 import visualization as V           # noqa: E402
 
-OUT = Path(__file__).parent / "data" / "output_real"
+OUT = Path(__file__).parent / "data" / "output_real_legacy"
 SPLIT_FRACTION = 0.6
 
 
@@ -41,7 +48,9 @@ def main() -> int:
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
     print("=" * 64)
-    print("真实数据端到端联调（HTTP 行情 → A 策略 → C 回测 → D 绩效）")
+    print("【LEGACY】真实数据端到端联调（v1.0.0 旧口径，结论不作数）")
+    print("  正式结果请运行： python main.py run --mode real")
+    print(f"  本次输出目录： {OUT.name}/ （不会覆盖 output_real/）")
     print("=" * 64)
 
     # ============================================================

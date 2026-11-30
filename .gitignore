@@ -16,6 +16,9 @@ env/
 data/cache/
 # 口径修正前的旧结果备份（本地保留，不进公开仓库）
 data/output_real_prev/
+# 旧口径脚本（run_*_pipeline.py）的隔离输出目录，本地保留，不进公开仓库
+data/output_real_legacy/
+data/output_d_legacy/
 *.tmp
 *.log
 
