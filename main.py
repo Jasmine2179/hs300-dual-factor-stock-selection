@@ -43,8 +43,9 @@ import metrics as M           # noqa: E402  D
 import visualization as V     # noqa: E402  D
 
 
-VERSION = "1.0.0"
-SPLIT_FRACTION = 0.6
+VERSION = "1.1.0"
+SPLIT_FRACTION = 0.6            # 保留供参考；分割日已改为固定日期 SPLIT_DATE
+SPLIT_DATE = "2023-10-11"       # 样本内/样本外分割日，与原报告一致，不随窗口漂移
 INITIAL_CAPITAL = 1_000_000.0
 REAL_START, REAL_END = "2023-01-01", "2024-12-31"
 WARMUP_DAYS = 251
@@ -120,6 +121,12 @@ def run_pipeline(mode: str = "real") -> int:
     bench_px = market.index_close.reindex(nav.index).dropna()
     bench_nav = M.normalize_to_one(bench_px)
     nav = nav.loc[bench_nav.index]
+    # 同起点口径：剔除预热期，从预热期末日（首笔信号日）起算。
+    # 该日之前策略空仓、净值恒为 1.0，与满仓基准不可比，故不计入绩效区间。
+    # 裁剪须同时作用于 nav / bench_nav / bench_px，保证指标表、净值图、买卖点区间一致。
+    nav = nav.iloc[WARMUP_DAYS - 1:]
+    bench_nav = bench_nav.iloc[WARMUP_DAYS - 1:]
+    bench_px = bench_px.loc[bench_nav.index]
     result.trades.to_csv(out / "trade_records.csv", index=False, encoding="utf-8-sig")
     nav.to_csv(out / "nav_curve.csv")
     print(f"[2/7] 回测完成：成交 {len(result.trades)} 笔 / "
@@ -137,8 +144,11 @@ def run_pipeline(mode: str = "real") -> int:
     print(table_round.to_string())
 
     # ---- 4. 样本内 / 样本外 ----
-    split_idx = int(len(nav) * SPLIT_FRACTION)
-    split_date = nav.index[split_idx - 1]
+    # 分割日固定为原报告的 2023-10-11，不随窗口裁剪漂移。
+    # 若沿用 SPLIT_FRACTION=0.6 按比例重算，裁剪后分割日会漂到 2024-03-08，
+    # 样本内结论随之改变，有"挑分割日"之嫌。故固定原分割日、如实披露样本内跑输。
+    split_date = (pd.Timestamp(SPLIT_DATE) if pd.Timestamp(SPLIT_DATE) in nav.index
+                  else nav.index[int(len(nav) * SPLIT_FRACTION) - 1])  # 演示行情兜底按比例
     parts = M.split_in_out_sample(nav, bench_nav, split_date=split_date)
 
     def _part_rows(part, seg):
@@ -177,7 +187,8 @@ def run_pipeline(mode: str = "real") -> int:
             r = BT.run_backtest(market, execution, strategy_config=c)
         s = r.equity_curve["nav"].astype(float)
         s.index = pd.to_datetime(s.index)
-        return s
+        # 与主结果同口径：剔除预热期，保证敏感性分析与主结果窗口一致
+        return s.iloc[WARMUP_DAYS - 1:]
 
     sens_w = M.param_sensitivity(
         lambda **kw: run_with(**{**kw,
@@ -278,6 +289,9 @@ def check_delivery() -> int:
         "data/output_real/metrics_summary.json",
         "data/output_real/nav_comparison.png",
         "data/output_real/trade_records.csv",
+        "docs/项目技术报告.docx",
+    ]
+    optional = [
         "docs/STRATEGY_INTERFACE.md", "docs/DATA_SOURCE.md",
         "docs/BACKTEST_INTERFACE.md", "docs/METRICS_INTERFACE.md",
     ]
@@ -285,6 +299,10 @@ def check_delivery() -> int:
     print(f"[文件完整性] {len(required) - len(missing)}/{len(required)} 就位")
     for f in missing:
         print("   缺失:", f)
+    absent_opt = [f for f in optional if not (ROOT / f).exists()]
+    if absent_opt:
+        print(f"[可选文档] {len(absent_opt)} 份未随仓库分发（不影响运行）：",
+              "、".join(Path(f).name for f in absent_opt))
 
     # 契约自检：构造最小合法 MarketData 走一遍 A 的校验
     try:

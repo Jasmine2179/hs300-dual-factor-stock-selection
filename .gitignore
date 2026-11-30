@@ -14,6 +14,8 @@ env/
 
 # 运行缓存（数据下载中间产物）
 data/cache/
+# 口径修正前的旧结果备份（本地保留，不进公开仓库）
+data/output_real_prev/
 *.tmp
 *.log
 
